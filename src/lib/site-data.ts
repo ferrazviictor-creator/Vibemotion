@@ -1,18 +1,9 @@
 export const siteConfig = {
   brand: "VIBE MOTION",
-  tagline: "Biblioteca audiovisual para shows, telões e palcos.",
-  price: "R$ 37",
-  previousPrice: "R$ 67",
+  tagline: "Biblioteca de prompts visuais para shows, telões e palcos.",
   videoCount: 739,
   packCount: 42,
-  guarantee: "Garantia configurável pela plataforma de pagamento",
-  license:
-    "Uso comercial para apresentações próprias e trabalhos de clientes, conforme os termos da licença do produto.",
-  formats: "MP4, loops e artes visuais em alta qualidade",
-  accessType: "Acesso digital enviado para o e-mail usado na compra",
-  checkoutUrl: process.env.NEXT_PUBLIC_CHECKOUT_URL ?? "",
-  checkoutTarget:
-    process.env.NEXT_PUBLIC_CHECKOUT_TARGET === "_self" ? "_self" : "_blank",
+  formats: "Prompts prontos para imagem e animação em alta qualidade",
   whatsappNumber:
     process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "5584993571294",
 };
@@ -45,7 +36,7 @@ export const steps = [
   {
     number: "01",
     title: "Garanta o acesso",
-    body: "R$ 37. Pagamento confirmado, acesso liberado pela plataforma. Sem espera.",
+    body: "Escolha o modelo desejado no catálogo e veja a prévia animada diretamente no card.",
   },
   {
     number: "02",
@@ -88,7 +79,7 @@ export const usageCards = [
   {
     number: "03",
     title: "Recupere com 1 cliente",
-    body: "Um único serviço já paga o investimento de R$ 37 e ainda sobra.",
+    body: "Use os prompts prontos para criar visuais personalizados em poucos minutos.",
   },
   {
     number: "04",
@@ -111,7 +102,7 @@ export const benefits = [
   {
     icon: "money",
     title: "Renda extra também",
-    body: "Você pode usar no seu show e ainda oferecer o serviço para outros cantores da sua região. R$ 37 que se paga sozinho.",
+    body: "Você pode usar no seu show e ainda oferecer o serviço para outros cantores da sua região.",
   },
   {
     icon: "screen",
@@ -194,16 +185,16 @@ export const faqs = [
   {
     question: "Acesso vence depois de algum tempo?",
     answer:
-	  "Não. Você paga R$ 37 uma vez e acessa para sempre, incluindo todos os novos modelos que forem adicionados.",
+	  "Não. Você pode consultar, editar e copiar os prompts sempre que precisar, incluindo os novos modelos adicionados.",
   },
   {
-    question: "E se eu tiver dúvida depois de comprar?",
+    question: "E se eu tiver dúvida ao usar os prompts?",
     answer:
-      "Tem suporte. Você não fica sem resposta.",
+      "Confira a página Tutoriais ou fale com o suporte para tirar dúvidas.",
   },
   {
-    question: "O pagamento é seguro?",
+    question: "Preciso pagar para copiar os prompts?",
     answer:
-      "Sim. O pagamento acontece no ambiente externo da Kiwify ou Cakto. O site não coleta dados de cartão.",
+      "Não. Os prompts de imagem e animação estão disponíveis para consulta, edição e cópia diretamente no catálogo.",
   },
 ];

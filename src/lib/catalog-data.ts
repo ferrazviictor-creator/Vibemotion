@@ -1,4 +1,5 @@
 import { siteConfig, testimonials } from "@/lib/site-data";
+import { getPreviewUrlById } from "@/lib/preview-sources";
 
 export type Category = {
   id: string;
@@ -11,72 +12,10 @@ export type Product = {
   code: string;
   title: string;
   categoryId: string;
-  price: number;
   thumbnail: string;
   previewUrl?: string;
-};
-
-export type CartItem = {
-  productId: string;
-  quantity: number;
-};
-
-export type CustomerOrderData = {
-  name: string;
-  artist: string;
-  rhythm: string;
-  contact: string;
-  notes: string;
-  wantsImageAddOn: boolean;
-};
-
-export type AddOn = {
-  id: string;
-  label: string;
-  price: number;
-};
-
-export type OrderStatus =
-  | "pending"
-  | "payment_pending"
-  | "paid"
-  | "processing"
-  | "ready"
-  | "delivered"
-  | "cancelled";
-
-export type OrderItem = {
-  productId: string;
-  productCode: string;
-  title: string;
-  category: string;
-  quantity: number;
-  originalUnitPrice: number;
-  unitPrice: number;
-  total: number;
-  savings: number;
-  thumbnail?: string;
-};
-
-export type Order = {
-  id: string;
-  shortId: string;
-  userId: string;
-  customerName: string;
-  customerEmail: string;
-  artistName?: string;
-  musicGenre?: string;
-  notes?: string;
-  items: OrderItem[];
-  addOnsTotal: number;
-  originalSubtotal: number;
-  subtotal: number;
-  totalSavings: number;
-  total: number;
-  status: OrderStatus;
-  createdAt: string;
-  deliveryUrl?: string;
-  supportUrl?: string;
+  imagePrompt: string;
+  animationPrompt: string;
 };
 
 export type Testimonial = {
@@ -86,31 +25,14 @@ export type Testimonial = {
   avatar: string;
 };
 
-export const pricing = {
-  originalPrice: 67,
-  currentPrice: 37,
-  savingsPerItem: 30,
-  discountPercentage: 44.78,
-};
-
 export const catalogConfig = {
-  checkoutUrl: siteConfig.checkoutUrl,
-  checkoutTarget: siteConfig.checkoutTarget,
   whatsappNumber: siteConfig.whatsappNumber,
-  currency: "R$",
-  imageAddOn: {
-    id: "image-customization",
-    label: "Adicionar imagem/foto aos vídeos",
-    price: 10,
-  } satisfies AddOn,
 };
 
 export const catalogNav = [
   { label: "Início", href: "/" },
-  { label: "Catálogo", href: "/#catalogo" },
-  { label: "Categorias", href: "/#categorias" },
-  { label: "Como funciona", href: "/#como-funciona" },
-  { label: "Suporte", href: "/#suporte" },
+  { label: "Tutoriais", href: "/tutoriais" },
+  { label: "Suporte", href: "/suporte" },
 ];
 
 export const categories: Category[] = [
@@ -204,6 +126,13 @@ const numberedCategoryCoverFolders: Record<string, string> = {
   pagode: "pagode",
   "retro-baile": "retro-baile",
 };
+
+export function buildDefaultPrompts() {
+  return {
+    imagePrompt: "",
+    animationPrompt: "",
+  };
+}
 
 const productNames: Record<string, string[]> = {
   variados: [
@@ -343,46 +272,74 @@ export const products: Product[] = categories.flatMap((category, categoryIndex) 
   const numberedCoverFolder = numberedCategoryCoverFolders[category.id];
 
   return names.map((name, productIndex) => {
+    const id = `${category.id}-${productIndex + 1}`;
     const code = `VM-${String(categoryIndex + 1).padStart(2, "0")}${String(productIndex + 1).padStart(2, "0")}`;
+    const prompts = buildDefaultPrompts();
 
     return {
-      id: `${category.id}-${productIndex + 1}`,
+      id,
       code,
       title: name,
       categoryId: category.id,
-      price: pricing.currentPrice,
       thumbnail: category.id === "variados"
         ? `/catalog/variados/${code}.jpeg`
         : numberedCoverFolder
           ? `/catalog/${numberedCoverFolder}/${String(productIndex + 1).padStart(2, "0")}.jpeg`
           : posters[productIndex % posters.length],
+      previewUrl: getPreviewUrlById(id),
+      imagePrompt: prompts.imagePrompt,
+      animationPrompt: prompts.animationPrompt,
     };
   });
 });
 
-export const infoStrip = [
-  "Arquivos digitais",
-  "Alta resolução",
-  "Conteúdos prontos para uso",
-  "Entrega após confirmação",
-  "Suporte disponível",
+export const recentCategory: Category = {
+  id: "recent",
+  name: "Adicionados recentemente",
+  description: "Os visuais mais recentes do catálogo.",
+};
+
+const recentCardNames = [
+  "AMOR ILUMINADO",
+  "CARRO DO PATRÃO",
+  "PAREDÃO DE SOM",
+  "SHOW NOTURNO",
+  "FUNDO DA GROTA",
+  "CORREDOR NEON",
+  "NEON CYBERPUNK",
+  "PAREDÃO DE SOM",
+  "SALA DO VAQUEIRO",
+  "NA MESA DO DJ",
+  "FORRÓ DE INTERIOR",
+  "MÚSICA E PAREDÃO",
 ];
+
+export const recentProducts: Product[] = products.slice(0, recentCardNames.length).map((product, index) => {
+  const id = `recent-${index + 1}`;
+  const title = recentCardNames[index];
+  const prompts = buildDefaultPrompts();
+
+  return {
+    ...product,
+    id,
+    categoryId: "recent",
+    title,
+    thumbnail: `/catalog/recent/${product.code}.jpeg`,
+    previewUrl: getPreviewUrlById(id),
+    imagePrompt: prompts.imagePrompt,
+    animationPrompt: prompts.animationPrompt,
+  };
+});
+
+export const allCatalogProducts: Product[] = [...recentProducts, ...products];
 
 export const catalogTestimonials: Testimonial[] = testimonials;
 
-export function formatCurrency(value: number) {
-  return value.toLocaleString("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  });
-}
-
-export const formatPrice = formatCurrency;
-
 export function getCategoryById(categoryId: string) {
+  if (categoryId === recentCategory.id) return recentCategory;
   return categories.find((category) => category.id === categoryId);
 }
 
 export function getProductById(productId: string) {
-  return products.find((product) => product.id === productId);
+  return allCatalogProducts.find((product) => product.id === productId);
 }

@@ -4,12 +4,20 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Box, LogOut, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  Copy,
+  LogOut,
+  PencilLine,
+  RotateCcw,
+  Sparkles,
+} from "lucide-react";
 import { useAuth } from "@/components/auth-provider";
-import { useOrders } from "@/components/order-provider";
-import { formatCurrency } from "@/lib/catalog-data";
-import { getOrderAction, orderStatusCopy } from "@/lib/order-utils";
-import type { Order } from "@/lib/catalog-data";
+import { usePrompts, type SavedPromptEntry } from "@/components/prompt-provider";
+import { PromptModal } from "@/components/prompt-modal";
+import { getCategoryById, getProductById, type Product } from "@/lib/catalog-data";
+import { copyTextToClipboard } from "@/lib/clipboard";
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("pt-BR", {
@@ -19,138 +27,129 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
-function OrderCard({
-  order,
-  onDelete,
+function SavedPromptCard({
+  entry,
+  onEdit,
+  onReset,
 }: {
-  order: Order;
-  onDelete: (orderId: string) => void;
+  entry: SavedPromptEntry;
+  onEdit: (product: Product) => void;
+  onReset: (productId: string) => void;
 }) {
-  const status = orderStatusCopy[order.status];
-  const action = getOrderAction(order);
-  const [confirmingDelete, setConfirmingDelete] = useState(false);
-  const canDelete =
-    order.status === "pending" || order.status === "payment_pending";
+  const [copied, setCopied] = useState<"image" | "animation" | null>(null);
+  const category = getCategoryById(entry.categoryId);
+  const product = getProductById(entry.productId);
+
+  async function handleCopy(target: "image" | "animation", text: string) {
+    const ok = await copyTextToClipboard(text);
+    if (ok) {
+      setCopied(target);
+      window.setTimeout(() => {
+        setCopied((current) => (current === target ? null : current));
+      }, 2000);
+    }
+  }
 
   return (
     <article className="hover-border-card rounded-[10px] border border-cyan-100/10 bg-[#1B1D20] p-5 transition">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-cyan-100/10 pb-4">
-        <div>
-          <p className="font-mono text-xs font-black uppercase tracking-[0.16em] text-[#35C8FF]">
-            Pedido #{order.shortId}
+        <div className="flex items-center gap-3">
+          <Image
+            src={entry.thumbnail}
+            alt={entry.title}
+            width={112}
+            height={63}
+            className="aspect-video w-24 rounded-[6px] object-cover"
+          />
+          <div>
+            <h3 className="text-sm font-black uppercase text-white">
+              {entry.title}
+            </h3>
+            <p className="mt-1 text-xs text-cyan-50/45">
+              {category?.name ?? "Catálogo"} · Atualizado em {formatDate(entry.updatedAt)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-4 space-y-3">
+        <div className="rounded-[8px] bg-[#101214] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-tektur text-[.56rem] font-black uppercase tracking-[.14em] text-[#35C8FF]">
+              Prompt de imagem
+            </span>
+            <button
+              type="button"
+              onClick={() => handleCopy("image", entry.imagePrompt)}
+              className="font-tektur inline-flex items-center gap-1 text-[.55rem] font-black uppercase text-white/70 transition hover:text-[#35C8FF]"
+            >
+              {copied === "image" ? (
+                <>
+                  <Check className="h-3 w-3 text-[#35C8FF]" />
+                  Copiado
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  Copiar
+                </>
+              )}
+            </button>
+          </div>
+          <p className="mt-2 line-clamp-2 text-xs leading-5 text-cyan-50/65">
+            {entry.imagePrompt}
           </p>
-          <time className="mt-2 block text-sm text-cyan-50/55">
-            {formatDate(order.createdAt)}
-          </time>
         </div>
-        <span
-          className={`rounded-full border px-3 py-1 font-mono text-[0.65rem] font-black uppercase tracking-[0.12em] ${status.className}`}
-        >
-          {status.label}
-        </span>
-      </div>
 
-      <div className="mt-5 space-y-3">
-        <p className="font-mono text-[0.68rem] font-black uppercase tracking-[0.16em] text-cyan-50/38">
-          Itens
-        </p>
-        {order.items.map((item) => (
-          <div
-            key={`${order.id}-${item.productId}`}
-            className="flex gap-3 rounded-[8px] bg-[#101214] p-3"
-          >
-            {item.thumbnail ? (
-              <Image
-                src={item.thumbnail}
-                alt={item.title}
-                width={96}
-                height={54}
-                className="aspect-video w-20 rounded-[6px] object-cover"
-              />
-            ) : null}
-            <div>
-              <h3 className="text-sm font-black uppercase text-white">
-                {item.quantity}x {item.title}
-              </h3>
-              <p className="mt-1 font-mono text-[0.68rem] uppercase tracking-[0.12em] text-cyan-50/42">
-                {item.productCode} · {item.category}
-              </p>
-            </div>
+        <div className="rounded-[8px] bg-[#101214] p-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-tektur text-[.56rem] font-black uppercase tracking-[.14em] text-[#35C8FF]">
+              Prompt de animação
+            </span>
+            <button
+              type="button"
+              onClick={() => handleCopy("animation", entry.animationPrompt)}
+              className="font-tektur inline-flex items-center gap-1 text-[.55rem] font-black uppercase text-white/70 transition hover:text-[#35C8FF]"
+            >
+              {copied === "animation" ? (
+                <>
+                  <Check className="h-3 w-3 text-[#35C8FF]" />
+                  Copiado
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" />
+                  Copiar
+                </>
+              )}
+            </button>
           </div>
-        ))}
-      </div>
-
-      <div className="mt-5 grid gap-3 text-sm sm:grid-cols-2">
-        <div className="rounded-[8px] border border-cyan-100/10 bg-white/[0.03] p-3">
-          <span className="block text-cyan-50/45">Total</span>
-          <strong className="mt-1 block text-lg text-white">
-            {formatCurrency(order.total)}
-          </strong>
-        </div>
-        <div className="rounded-[8px] border border-cyan-100/10 bg-white/[0.03] p-3">
-          <span className="block text-cyan-50/45">Você economizou</span>
-          <strong className="mt-1 block text-lg text-[#35C8FF]">
-            {formatCurrency(order.totalSavings)}
-          </strong>
+          <p className="mt-2 line-clamp-2 text-xs leading-5 text-cyan-50/65">
+            {entry.animationPrompt}
+          </p>
         </div>
       </div>
 
-      <div className="mt-5 rounded-[8px] bg-[#101214] p-4">
-        <p className="font-mono text-xs font-black uppercase tracking-[0.14em] text-white">
-          Entrega digital
-        </p>
-        <p className="mt-2 text-sm leading-6 text-cyan-50/62">
-          {status.message}
-        </p>
-      </div>
-
-      {action ? (
-        <Link
-          href={action.href}
-          className="shine-button mt-5 min-h-11 px-5 text-xs uppercase tracking-[0.14em]"
-        >
-          {action.label}
-        </Link>
-      ) : null}
-
-      {canDelete ? (
-        confirmingDelete ? (
-          <div className="mt-5 rounded-[8px] border border-red-400/25 bg-red-400/[0.06] p-4">
-            <p className="text-sm font-bold text-white">
-              Excluir este pedido pendente?
-            </p>
-            <p className="mt-1 text-xs leading-5 text-cyan-50/50">
-              O pedido será removido do seu perfil.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <button
-                type="button"
-                onClick={() => onDelete(order.id)}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-[7px] bg-red-500 px-4 text-xs font-black uppercase tracking-[0.1em] text-white transition hover:bg-red-400"
-              >
-                <Trash2 aria-hidden="true" className="h-4 w-4" />
-                Sim, excluir
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmingDelete(false)}
-                className="min-h-10 rounded-[7px] border border-cyan-100/14 px-4 text-xs font-black uppercase tracking-[0.1em] text-cyan-50/70 transition hover:border-white/30 hover:text-white"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        ) : (
+      <div className="mt-5 flex flex-wrap gap-3">
+        {product ? (
           <button
             type="button"
-            onClick={() => setConfirmingDelete(true)}
-            className="mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-[8px] border border-red-400/25 px-4 text-xs font-black uppercase tracking-[0.1em] text-red-300 transition hover:border-red-400/55 hover:bg-red-400/[0.07] hover:text-red-200"
+            onClick={() => onEdit(product)}
+            className="font-tektur inline-flex min-h-10 items-center justify-center gap-2 bg-[#35C8FF] px-4 text-[.58rem] font-black uppercase tracking-[.1em] text-[#05070A] transition hover:bg-white"
           >
-            <Trash2 aria-hidden="true" className="h-4 w-4" />
-            Excluir pedido pendente
+            <PencilLine className="h-3.5 w-3.5" />
+            Editar prompt
           </button>
-        )
-      ) : null}
+        ) : null}
+        <button
+          type="button"
+          onClick={() => onReset(entry.productId)}
+          className="font-tektur inline-flex min-h-10 items-center justify-center gap-2 border border-cyan-100/14 px-4 text-[.58rem] font-black uppercase tracking-[.1em] text-cyan-50/70 transition hover:border-[#35C8FF]/55 hover:text-white"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          Restaurar padrão
+        </button>
+      </div>
     </article>
   );
 }
@@ -158,7 +157,8 @@ function OrderCard({
 export default function PerfilPage() {
   const router = useRouter();
   const { user, hydrated, displayName, logout } = useAuth();
-  const { orders, deletePendingOrder } = useOrders();
+  const { savedPrompts, resetPrompts } = usePrompts();
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     if (hydrated && !user) {
@@ -220,39 +220,48 @@ export default function PerfilPage() {
           <div className="my-8 h-px bg-cyan-100/10" />
 
           <h2 className="text-xl font-black uppercase tracking-[0.08em]">
-            Meus Pedidos
+            Meus Prompts Personalizados
           </h2>
 
-          {orders.length === 0 ? (
+          {savedPrompts.length === 0 ? (
             <div className="mt-7 grid min-h-64 place-items-center rounded-[10px] border border-cyan-100/10 bg-[#101214] p-8 text-center">
               <div>
                 <div className="mx-auto grid h-16 w-16 place-items-center rounded-full border border-[#35C8FF]/35 bg-[#087EFF]/16 text-[#35C8FF]">
-                  <Box aria-hidden="true" className="h-8 w-8" />
+                  <Sparkles aria-hidden="true" className="h-8 w-8" />
                 </div>
                 <p className="mt-6 text-lg font-bold text-cyan-50/76">
-                  Você ainda não possui nenhum conteúdo adquirido.
+                  Você ainda não personalizou nenhum prompt.
+                </p>
+                <p className="mt-2 text-sm text-cyan-50/45">
+                  Abra qualquer card com COPIE E COLE e edite o texto para salvá-lo aqui.
                 </p>
                 <Link
                   href="/"
                   className="shine-button mt-7 min-h-12 px-6 text-xs uppercase tracking-[0.14em]"
                 >
-                  Visitar catálogo
+                  Explorar catálogo
                 </Link>
               </div>
             </div>
           ) : (
             <div className="mt-7 grid gap-5 lg:grid-cols-2">
-              {orders.map((order) => (
-                <OrderCard
-                  key={order.id}
-                  order={order}
-                  onDelete={deletePendingOrder}
+              {savedPrompts.map((entry) => (
+                <SavedPromptCard
+                  key={entry.productId}
+                  entry={entry}
+                  onEdit={setEditingProduct}
+                  onReset={resetPrompts}
                 />
               ))}
             </div>
           )}
         </section>
       </div>
+
+      <PromptModal
+        product={editingProduct}
+        onClose={() => setEditingProduct(null)}
+      />
     </main>
   );
 }

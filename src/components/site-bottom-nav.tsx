@@ -1,10 +1,10 @@
 import Link from "next/link";
-import {CircleHelp,CircleUserRound,Grid2X2,Home} from "lucide-react";
+import {BookOpen,CircleHelp,CircleUserRound,Home} from "lucide-react";
 
 const items=[
  {label:"Catálogo",href:"/",icon:Home},
- {label:"Suporte",href:"/suporte",icon:Grid2X2},
- {label:"Contato",href:"mailto:suporte.vibemotion@gmail.com",icon:CircleHelp},
+ {label:"Tutoriais",href:"/tutoriais",icon:BookOpen},
+ {label:"Suporte",href:"/suporte",icon:CircleHelp},
  {label:"Perfil",href:"/perfil",icon:CircleUserRound},
 ];
 

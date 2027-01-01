@@ -19,24 +19,10 @@ function getReturnTo() {
   return returnTo?.startsWith("/") ? returnTo : "/";
 }
 
-function getAccessNotice() {
-  if (typeof window === "undefined") {
-    return "";
-  }
-
-  const params = new URLSearchParams(window.location.search);
-
-
-  return params.get("reason") === "cart"
-    ? "Entre ou cadastre-se para adicionar cards ao carrinho."
-    : "";
-}
-
 export default function EntrarPage() {
   const router = useRouter();
   const { login } = useAuth();
   const [returnTo, setReturnTo] = useState("/");
-  const [accessNotice, setAccessNotice] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [recaptchaToken, setRecaptchaToken] = useState<string | null>(null);
@@ -47,7 +33,6 @@ export default function EntrarPage() {
   useEffect(() => {
     queueMicrotask(() => {
       setReturnTo(getReturnTo());
-      setAccessNotice(getAccessNotice());
     });
   }, []);
 
@@ -97,14 +82,6 @@ export default function EntrarPage() {
           <X aria-hidden="true" className="h-5 w-5" />
         </Link>
         <h1 className="text-center text-3xl font-black">Entrar</h1>
-        {accessNotice ? (
-          <p
-            className="mt-5 rounded-[7px] border border-[#35C8FF]/30 bg-[#35C8FF]/10 px-4 py-3 text-center text-sm leading-6 text-cyan-50/80"
-            role="status"
-          >
-            {accessNotice}
-          </p>
-        ) : null}
         <label className="mt-8 block">
           <span className="text-sm font-bold text-cyan-50/70">E-mail</span>
           <input

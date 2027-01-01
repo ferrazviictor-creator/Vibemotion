@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+
 type GoogleVerificationResponse = {
   success: boolean;
   hostname?: string;
   "error-codes"?: string[];
 };
+
+const DEFAULT_ALLOWED_HOSTNAMES = ["vibemotion-one.vercel.app"];
+const LOCAL_DEV_HOSTNAMES = ["localhost", "127.0.0.1"];
+const EXACT_HOSTNAME_PATTERN = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
 
 function verificationErrorMessage(errorCodes: string[]) {
   if (errorCodes.includes("timeout-or-duplicate")) {
@@ -15,7 +21,7 @@ function verificationErrorMessage(errorCodes: string[]) {
     errorCodes.includes("missing-input-secret") ||
     errorCodes.includes("invalid-input-secret")
   ) {
-    return "A chave secreta do reCAPTCHA está incorreta na Vercel.";
+    return "A chave secreta do reCAPTCHA está incorreta nas variáveis de ambiente do servidor.";
   }
 
   if (
@@ -31,16 +37,58 @@ function verificationErrorMessage(errorCodes: string[]) {
 function normalizeHostname(value: string | null | undefined) {
   if (!value) return "";
 
-  return value
+  const normalized = value
     .trim()
     .toLowerCase()
     .replace(/^https?:\/\//, "")
     .split("/")[0]
-    .split(":")[0];
+    .split(":")[0]
+    .replace(/\.$/, "");
+
+  // Reject wildcards, generic patterns, or invalid hostnames.
+  if (
+    !normalized ||
+    normalized.includes("*") ||
+    normalized.startsWith(".") ||
+    normalized.includes("..") ||
+    !EXACT_HOSTNAME_PATTERN.test(normalized)
+  ) {
+    return "";
+  }
+
+  return normalized;
+}
+
+function isAllowedExactHostname(hostname: string) {
+  if (!hostname) return false;
+  if (LOCAL_DEV_HOSTNAMES.includes(hostname)) return true;
+
+  // Require at least one dot for non-local hostnames (no generic bare labels like "app").
+  return hostname.includes(".");
+}
+
+function getAllowedHostnames() {
+  const configured = (process.env.RECAPTCHA_ALLOWED_HOSTNAMES ?? "")
+    .split(",")
+    .map(normalizeHostname)
+    .filter(isAllowedExactHostname);
+
+  const allowed = new Set<string>([
+    ...DEFAULT_ALLOWED_HOSTNAMES,
+    ...configured,
+  ]);
+
+  if (process.env.NODE_ENV === "development") {
+    for (const localHost of LOCAL_DEV_HOSTNAMES) {
+      allowed.add(localHost);
+    }
+  }
+
+  return allowed;
 }
 
 export async function POST(request: Request) {
-  const secretKey = process.env.RECAPTCHA_SECRET_KEY;
+  const secretKey = process.env.RECAPTCHA_SECRET_KEY?.trim();
 
   if (!secretKey) {
     return NextResponse.json(
@@ -110,21 +158,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const allowedHostnames = (process.env.RECAPTCHA_ALLOWED_HOSTNAMES ?? "")
-      .split(",")
-      .map(normalizeHostname)
-      .filter(Boolean);
+    const allowedHostnames = getAllowedHostnames();
+    const verifiedHostname = normalizeHostname(result.hostname);
 
-    if (
-      allowedHostnames.length > 0 &&
-      (!result.hostname ||
-        !allowedHostnames.includes(normalizeHostname(result.hostname)))
-    ) {
+    if (!verifiedHostname || !allowedHostnames.has(verifiedHostname)) {
       return NextResponse.json(
         {
           success: false,
-          message: result.hostname
-            ? "Origem não autorizada. Adicione " + result.hostname + " em RECAPTCHA_ALLOWED_HOSTNAMES na Vercel."
+          message: verifiedHostname
+            ? `Origem não autorizada. Adicione ${verifiedHostname} em RECAPTCHA_ALLOWED_HOSTNAMES.`
             : "Origem do reCAPTCHA não autorizada.",
         },
         { status: 400 },
